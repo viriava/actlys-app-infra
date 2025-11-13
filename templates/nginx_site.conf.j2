@@ -1,16 +1,34 @@
-# Cloudflare IPv4 ranges
-{% for ip in cloudflare_ipv4 %}
-allow {{ ip }};
-{% endfor %}
-
-# Block all other IPs
-deny all;
-
+# HTTP server - redirect to HTTPS
 server {
     listen 80;
     server_name {{ nginx_server_name }};
+
+    # Access and error logs
+    access_log /var/log/nginx/{{ nginx_server_name }}_access.log;
+    error_log /var/log/nginx/{{ nginx_server_name }}_error.log;
+
+    # Redirect all HTTP traffic to HTTPS
+    return 301 https://$host$request_uri;
+}
+
+# HTTPS server
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name {{ nginx_server_name }};
     root {{ web_root }};
     index index.php index.html;
+
+    # SSL certificate configuration
+    ssl_certificate {{ ssl_certificate_path }};
+    ssl_certificate_key {{ ssl_certificate_key_path }};
+
+    # SSL settings
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers on;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 10m;
 
     # Access and error logs
     access_log /var/log/nginx/{{ nginx_server_name }}_access.log;

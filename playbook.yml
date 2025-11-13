@@ -101,6 +101,34 @@
         name: nginx
         state: present
 
+    # SSL Certificate with Certbot (before Nginx config)
+    - name: Install Certbot
+      apt:
+        name:
+          - certbot
+        state: present
+
+    - name: Check if SSL certificate already exists
+      stat:
+        path: "{{ ssl_certificate_path }}"
+      register: ssl_cert
+
+    - name: Stop Nginx temporarily for certificate generation
+      systemd:
+        name: nginx
+        state: stopped
+      when: not ssl_cert.stat.exists
+
+    - name: Obtain SSL certificate with Certbot (standalone mode)
+      command: >
+        certbot certonly --standalone
+        -d {{ nginx_server_name }}
+        --non-interactive
+        --agree-tos
+        --email admin@{{ nginx_server_name }}
+        --keep-until-expiring
+      when: not ssl_cert.stat.exists
+
     - name: Configure Nginx site with Cloudflare IP allowlist
       template:
         src: templates/nginx_site.conf.j2
@@ -121,6 +149,14 @@
         state: absent
       when: nginx_server_name != "default"
       notify: restart nginx
+
+    - name: Set up Certbot renewal cron job
+      cron:
+        name: "Certbot renewal"
+        minute: "0"
+        hour: "3"
+        job: "certbot renew --quiet --post-hook 'systemctl reload nginx'"
+        state: present
 
     # MySQL 8
     - name: Install MySQL 8

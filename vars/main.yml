@@ -28,6 +28,10 @@ web_root: "/var/www/html"
 # Nginx Configuration
 nginx_server_name: "app-stg.actlys.com"
 
+# SSL Certificate Configuration (Let's Encrypt)
+ssl_certificate_path: "/etc/letsencrypt/live/{{ nginx_server_name }}/fullchain.pem"
+ssl_certificate_key_path: "/etc/letsencrypt/live/{{ nginx_server_name }}/privkey.pem"
+
 # Cloudflare IPv4 ranges (updated as of 2025)
 cloudflare_ipv4:
   - "103.21.244.0/22"
