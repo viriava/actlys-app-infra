@@ -27,34 +27,6 @@
           - atop
         state: present
 
-    # PHP 8.4
-    - name: Check if PHP 8.4 is available in default repos
-      shell: apt-cache search php8.4-fpm | grep -q php8.4-fpm
-      register: php84_available
-      ignore_errors: yes
-      changed_when: false
-
-    - name: Create keyrings directory
-      file:
-        path: /etc/apt/keyrings
-        state: directory
-        mode: '0755'
-      when: php84_available.rc != 0
-
-    - name: Download Sury PHP repository GPG key
-      shell: |
-        curl -fsSL https://packages.sury.org/php/apt.gpg -o /etc/apt/keyrings/php.gpg
-      args:
-        creates: /etc/apt/keyrings/php.gpg
-      when: php84_available.rc != 0
-
-    - name: Add Sury PHP repository
-      apt_repository:
-        repo: "deb [signed-by=/etc/apt/keyrings/php.gpg] https://packages.sury.org/php/ {{ ansible_distribution_release }} main"
-        state: present
-        filename: sury-php
-      when: php84_available.rc != 0
-
     - name: Install PHP 8.4 and extensions
       apt:
         name:
@@ -212,10 +184,10 @@
         - mysql
         - redis-server
 
-    - name: Create test PHP info file
-      copy:
-        dest: "{{ web_root }}/info.php"
-        content: "<?php phpinfo();"
+    # - name: Create test PHP info file
+    #   copy:
+    #     dest: "{{ web_root }}/info.php"
+    #     content: "<?php phpinfo();"
 
   handlers:
     - name: restart nginx
