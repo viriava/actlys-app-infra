@@ -1,0 +1,188 @@
+---
+- name: Setup LEMP Stack with PHP 8.4
+  hosts: webservers
+  become: yes
+
+  vars_files:
+    - vars/main.yml
+    - vars/secrets.yml
+
+  collections:
+    - community.mysql
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install prerequisites and system tools
+      apt:
+        name:
+          - ca-certificates
+          - curl
+          - wget
+          - vim
+          - htop
+          - atop
+        state: present
+
+    # PHP 8.4
+    - name: Check if PHP 8.4 is available in default repos
+      shell: apt-cache search php8.4-fpm | grep -q php8.4-fpm
+      register: php84_available
+      ignore_errors: yes
+      changed_when: false
+
+    - name: Create keyrings directory
+      file:
+        path: /etc/apt/keyrings
+        state: directory
+        mode: '0755'
+      when: php84_available.rc != 0
+
+    - name: Download Sury PHP repository GPG key
+      shell: |
+        curl -fsSL https://packages.sury.org/php/apt.gpg -o /etc/apt/keyrings/php.gpg
+      args:
+        creates: /etc/apt/keyrings/php.gpg
+      when: php84_available.rc != 0
+
+    - name: Add Sury PHP repository
+      apt_repository:
+        repo: "deb [signed-by=/etc/apt/keyrings/php.gpg] https://packages.sury.org/php/ {{ ansible_distribution_release }} main"
+        state: present
+        filename: sury-php
+      when: php84_available.rc != 0
+
+    - name: Install PHP 8.4 and extensions
+      apt:
+        name:
+          - php8.4-fpm
+          - php8.4-cli
+          - php8.4-mysql
+          - php8.4-redis
+          - php8.4-mbstring
+          - php8.4-xml
+          - php8.4-curl
+          - php8.4-zip
+          - php8.4-gd
+          - php8.4-intl
+        state: present
+        update_cache: yes
+
+    - name: Configure PHP-FPM pool
+      lineinfile:
+        path: "/etc/php/{{ php_version }}/fpm/pool.d/www.conf"
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+      loop:
+        - { regexp: '^;?listen =', line: "listen = {{ php_fpm_pool.listen }}" }
+        - { regexp: '^;?pm.max_children', line: "pm.max_children = {{ php_fpm_pool.max_children }}" }
+        - { regexp: '^;?pm.start_servers', line: "pm.start_servers = {{ php_fpm_pool.start_servers }}" }
+        - { regexp: '^;?pm.min_spare_servers', line: "pm.min_spare_servers = {{ php_fpm_pool.min_spare_servers }}" }
+        - { regexp: '^;?pm.max_spare_servers', line: "pm.max_spare_servers = {{ php_fpm_pool.max_spare_servers }}" }
+
+    - name: Enable OPcache
+      lineinfile:
+        path: "/etc/php/{{ php_version }}/fpm/conf.d/10-opcache.ini"
+        line: "{{ item }}"
+        create: yes
+      loop:
+        - "opcache.enable={{ opcache.enable }}"
+        - "opcache.memory_consumption={{ opcache.memory_consumption }}"
+        - "opcache.interned_strings_buffer={{ opcache.interned_strings_buffer }}"
+        - "opcache.max_accelerated_files={{ opcache.max_accelerated_files }}"
+        - "opcache.revalidate_freq={{ opcache.revalidate_freq }}"
+
+    # Nginx
+    - name: Install Nginx
+      apt:
+        name: nginx
+        state: present
+
+    - name: Configure Nginx site with Cloudflare IP allowlist
+      template:
+        src: templates/nginx_site.conf.j2
+        dest: "/etc/nginx/sites-available/{{ nginx_server_name }}"
+        mode: '0644'
+      notify: restart nginx
+
+    - name: Enable Nginx site
+      file:
+        src: "/etc/nginx/sites-available/{{ nginx_server_name }}"
+        dest: "/etc/nginx/sites-enabled/{{ nginx_server_name }}"
+        state: link
+      notify: restart nginx
+
+    - name: Remove default Nginx site if not used
+      file:
+        path: /etc/nginx/sites-enabled/default
+        state: absent
+      when: nginx_server_name != "default"
+      notify: restart nginx
+
+    # MySQL 8
+    - name: Install MySQL 8
+      apt:
+        name:
+          - default-mysql-server
+          - default-mysql-client
+          - python3-pymysql
+        state: present
+
+    - name: Set MySQL root password
+      community.mysql.mysql_user:
+        name: root
+        password: "{{ mysql_root_password }}"
+        login_unix_socket: /var/run/mysqld/mysqld.sock
+        state: present
+      ignore_errors: yes
+
+    - name: Create .my.cnf for root
+      copy:
+        dest: /root/.my.cnf
+        content: |
+          [client]
+          user=root
+          password={{ mysql_root_password }}
+        mode: '0600'
+
+    # Redis
+    - name: Install Redis
+      apt:
+        name: redis-server
+        state: present
+
+    - name: Configure Redis
+      lineinfile:
+        path: /etc/redis/redis.conf
+        regexp: "{{ item.regexp }}"
+        line: "{{ item.line }}"
+      loop:
+        - { regexp: '^bind', line: "bind {{ redis.bind }}" }
+        - { regexp: '^maxmemory ', line: "maxmemory {{ redis.maxmemory }}" }
+        - { regexp: '^maxmemory-policy', line: "maxmemory-policy {{ redis.maxmemory_policy }}" }
+
+    # Start services
+    - name: Start and enable services
+      systemd:
+        name: "{{ item }}"
+        state: started
+        enabled: yes
+      loop:
+        - php8.4-fpm
+        - nginx
+        - mysql
+        - redis-server
+
+    - name: Create test PHP info file
+      copy:
+        dest: "{{ web_root }}/info.php"
+        content: "<?php phpinfo();"
+
+  handlers:
+    - name: restart nginx
+      systemd:
+        name: nginx
+        state: restarted

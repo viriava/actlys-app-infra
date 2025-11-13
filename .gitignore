@@ -1,0 +1,19 @@
+# Vault password file - NEVER commit this
+.vault_pass.txt
+
+# Ansible retry files
+*.retry
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store

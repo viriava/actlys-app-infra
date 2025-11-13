@@ -1,0 +1,48 @@
+---
+# PHP Configuration
+php_version: "8.4"
+php_fpm_pool:
+  listen: "/run/php/php8.4-fpm.sock"
+  max_children: 50
+  start_servers: 5
+  min_spare_servers: 5
+  max_spare_servers: 10
+
+# OPcache Configuration
+opcache:
+  enable: 1
+  memory_consumption: 128
+  interned_strings_buffer: 8
+  max_accelerated_files: 10000
+  revalidate_freq: 2
+
+# Redis Configuration
+redis:
+  bind: "127.0.0.1"
+  maxmemory: "256mb"
+  maxmemory_policy: "allkeys-lru"
+
+# Web root directory
+web_root: "/var/www/html"
+
+# Nginx Configuration
+nginx_server_name: "app-stg.actlys.com"
+
+# Cloudflare IPv4 ranges (updated as of 2025)
+cloudflare_ipv4:
+  - "103.21.244.0/22"
+  - "103.22.200.0/22"
+  - "103.31.4.0/22"
+  - "104.16.0.0/13"
+  - "104.24.0.0/14"
+  - "108.162.192.0/18"
+  - "131.0.72.0/22"
+  - "141.101.64.0/18"
+  - "162.158.0.0/15"
+  - "172.64.0.0/13"
+  - "173.245.48.0/20"
+  - "188.114.96.0/20"
+  - "190.93.240.0/20"
+  - "197.234.240.0/22"
+  - "198.41.128.0/17"
+
