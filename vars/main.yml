@@ -1,38 +1,13 @@
 ---
-# PHP Configuration
-php_version: "8.4"
-php_fpm_pool:
-  listen: "/run/php/php8.4-fpm.sock"
-  max_children: 50
-  start_servers: 5
-  min_spare_servers: 5
-  max_spare_servers: 10
-
-# OPcache Configuration
-opcache:
-  enable: 1
-  memory_consumption: 128
-  interned_strings_buffer: 8
-  max_accelerated_files: 10000
-  revalidate_freq: 2
-
-# Redis Configuration
-redis:
-  bind: "127.0.0.1"
-  maxmemory: "256mb"
-  maxmemory_policy: "allkeys-lru"
-
-# Web root directory
-web_root: "/var/www/html"
-
-# Nginx Configuration
-# nginx_server_name: "app-stg.actlys.com"
+# Shared configuration across all server groups
 
 # SSL Certificate Configuration (Let's Encrypt)
+# Used by both webservers and backends (nginx)
 ssl_certificate_path: "/etc/letsencrypt/live/{{ nginx_server_name }}/fullchain.pem"
 ssl_certificate_key_path: "/etc/letsencrypt/live/{{ nginx_server_name }}/privkey.pem"
 
 # Cloudflare IPv4 ranges (updated as of 2025)
+# Used for IP whitelisting in nginx across all server groups
 cloudflare_ipv4:
   - "103.21.244.0/22"
   - "103.22.200.0/22"
@@ -49,4 +24,3 @@ cloudflare_ipv4:
   - "190.93.240.0/20"
   - "197.234.240.0/22"
   - "198.41.128.0/17"
-

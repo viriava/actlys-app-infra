@@ -3,8 +3,34 @@
 nginx_server_name: "app-stg.actlys.com"
 nginx_backend_type: "php"
 
-# You can override other variables here specific to webservers
-# web_root: "/var/www/html"
+# Web root directory
+web_root: "/var/www/html"
+
+# PHP Configuration
+php_version: "8.4"
+php_fpm_pool:
+  listen: "/run/php/php8.4-fpm.sock"
+  max_children: 50
+  start_servers: 5
+  min_spare_servers: 5
+  max_spare_servers: 10
+
+# OPcache Configuration
+opcache:
+  enable: 1
+  memory_consumption: 128
+  interned_strings_buffer: 8
+  max_accelerated_files: 10000
+  revalidate_freq: 2
+
+# Redis Configuration
+redis:
+  bind: "127.0.0.1"
+  maxmemory: "256mb"
+  maxmemory_policy: "allkeys-lru"
 
 # Group-specific packages
 base_packages:
+  - imagemagick
+  - ghostscript
+  - ffmpeg
