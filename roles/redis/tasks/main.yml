@@ -1,0 +1,22 @@
+---
+- name: Install Redis
+  apt:
+    name: redis-server
+    state: present
+
+- name: Configure Redis
+  lineinfile:
+    path: /etc/redis/redis.conf
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+  loop:
+    - { regexp: '^bind', line: "bind {{ redis.bind }}" }
+    - { regexp: '^maxmemory ', line: "maxmemory {{ redis.maxmemory }}" }
+    - { regexp: '^maxmemory-policy', line: "maxmemory-policy {{ redis.maxmemory_policy }}" }
+  notify: restart redis
+
+- name: Start and enable Redis
+  systemd:
+    name: redis-server
+    state: started
+    enabled: yes

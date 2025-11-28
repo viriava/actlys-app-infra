@@ -1,0 +1,6 @@
+---
+- name: Restart xvfb
+  systemd:
+    name: xvfb
+    state: restarted
+    daemon_reload: yes

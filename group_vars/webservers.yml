@@ -1,0 +1,10 @@
+---
+# Webservers specific configuration
+nginx_server_name: "app-stg.actlys.com"
+nginx_backend_type: "php"
+
+# You can override other variables here specific to webservers
+# web_root: "/var/www/html"
+
+# Group-specific packages
+base_packages:

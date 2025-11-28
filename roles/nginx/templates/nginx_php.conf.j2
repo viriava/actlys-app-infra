@@ -1,0 +1,90 @@
+# This file is managed by Ansible.
+# Manual changes will be overwritten.
+# PHP-FPM configuration for webservers
+
+# HTTP server - redirect to HTTPS
+server {
+    listen 80;
+    server_name {{ nginx_server_name }};
+
+    # Access and error logs
+    access_log /var/log/nginx/{{ nginx_server_name }}_access.log;
+    error_log /var/log/nginx/{{ nginx_server_name }}_error.log;
+
+    # Redirect all HTTP traffic to HTTPS
+    return 301 https://$host$request_uri;
+}
+
+# HTTPS server
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name {{ nginx_server_name }};
+    root {{ web_root }};
+    index index.php index.html;
+
+    # SSL certificate configuration
+    ssl_certificate {{ ssl_certificate_path }};
+    ssl_certificate_key {{ ssl_certificate_key_path }};
+
+    # SSL settings
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers on;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 10m;
+
+    # Access and error logs
+    access_log /var/log/nginx/{{ nginx_server_name }}_access.log;
+    error_log /var/log/nginx/{{ nginx_server_name }}_error.log;
+
+    # Real IP forwarding from CloudFlare (updated IP ranges)
+    {% for ip in cloudflare_ipv4 %}
+    set_real_ip_from {{ ip }};
+    {% endfor %}
+    real_ip_header CF-Connecting-IP;
+    real_ip_recursive on;
+
+    # Security headers
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+
+    # Client body size limit
+    client_max_body_size {{ nginx_client_max_body_size | default('10M') }};
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        include snippets/fastcgi-php.conf;
+        fastcgi_pass unix:{{ php_fpm_pool.listen }};
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+        include fastcgi_params;
+
+        # PHP-specific timeouts
+        fastcgi_read_timeout {{ nginx_fastcgi_read_timeout | default('60') }};
+        fastcgi_send_timeout {{ nginx_fastcgi_send_timeout | default('60') }};
+    }
+
+    # Deny access to hidden files
+    location ~ /\. {
+        deny all;
+        access_log off;
+        log_not_found off;
+    }
+
+    # Deny access to sensitive files
+    location ~ /\.(git|env|htaccess|svn) {
+        deny all;
+        access_log off;
+        log_not_found off;
+    }
+
+    # Static file caching
+    location ~* \.(jpg|jpeg|png|gif|ico|css|js|svg|woff|woff2|ttf|eot)$ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+}

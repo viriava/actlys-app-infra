@@ -1,0 +1,48 @@
+---
+- name: Install PHP 8.4 and extensions
+  apt:
+    name:
+      - php8.4-fpm
+      - php8.4-cli
+      - php8.4-mysql
+      - php8.4-redis
+      - php8.4-mbstring
+      - php8.4-xml
+      - php8.4-curl
+      - php8.4-zip
+      - php8.4-gd
+      - php8.4-intl
+    state: present
+    update_cache: yes
+
+- name: Configure PHP-FPM pool
+  lineinfile:
+    path: "/etc/php/{{ php_version }}/fpm/pool.d/www.conf"
+    regexp: "{{ item.regexp }}"
+    line: "{{ item.line }}"
+  loop:
+    - { regexp: '^;?listen =', line: "listen = {{ php_fpm_pool.listen }}" }
+    - { regexp: '^;?pm.max_children', line: "pm.max_children = {{ php_fpm_pool.max_children }}" }
+    - { regexp: '^;?pm.start_servers', line: "pm.start_servers = {{ php_fpm_pool.start_servers }}" }
+    - { regexp: '^;?pm.min_spare_servers', line: "pm.min_spare_servers = {{ php_fpm_pool.min_spare_servers }}" }
+    - { regexp: '^;?pm.max_spare_servers', line: "pm.max_spare_servers = {{ php_fpm_pool.max_spare_servers }}" }
+  notify: restart php-fpm
+
+- name: Enable OPcache
+  lineinfile:
+    path: "/etc/php/{{ php_version }}/fpm/conf.d/10-opcache.ini"
+    line: "{{ item }}"
+    create: yes
+  loop:
+    - "opcache.enable={{ opcache.enable }}"
+    - "opcache.memory_consumption={{ opcache.memory_consumption }}"
+    - "opcache.interned_strings_buffer={{ opcache.interned_strings_buffer }}"
+    - "opcache.max_accelerated_files={{ opcache.max_accelerated_files }}"
+    - "opcache.revalidate_freq={{ opcache.revalidate_freq }}"
+  notify: restart php-fpm
+
+- name: Start and enable PHP-FPM
+  systemd:
+    name: php8.4-fpm
+    state: started
+    enabled: yes

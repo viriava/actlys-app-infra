@@ -1,0 +1,156 @@
+---
+- name: Install Xvfb and dependencies
+  apt:
+    name:
+      - xvfb
+      - wget
+      - fonts-liberation
+      - libasound2
+      - libatk-bridge2.0-0
+      - libatk1.0-0
+      - libatspi2.0-0
+      - libcups2
+      - libdbus-1-3
+      - libdrm2
+      - libgbm1
+      - libgtk-3-0
+      - libnspr4
+      - libnss3
+      - libwayland-client0
+      - libxcomposite1
+      - libxdamage1
+      - libxfixes3
+      - libxkbcommon0
+      - libxrandr2
+      - xdg-utils
+    state: present
+    update_cache: yes
+
+- name: Deploy Xvfb systemd service
+  ansible.builtin.template:
+    src: xvfb.service.j2
+    dest: /etc/systemd/system/xvfb.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart xvfb
+
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Enable and start Xvfb service
+  ansible.builtin.systemd:
+    name: xvfb
+    enabled: true
+    state: started
+
+- name: Set DISPLAY environment variable globally
+  ansible.builtin.lineinfile:
+    path: /etc/environment
+    line: "DISPLAY={{ xvfb_display }}"
+    create: true
+    mode: '0644'
+
+- name: Check if Google Chrome is already installed
+  command: which google-chrome
+  register: chrome_check
+  failed_when: false
+  changed_when: false
+
+- name: Download Google Chrome
+  get_url:
+    url: "{{ chrome_download_url }}"
+    dest: /tmp/google-chrome-stable_current_amd64.deb
+    mode: '0644'
+  when: chrome_check.rc != 0
+
+- name: Install Google Chrome
+  apt:
+    deb: /tmp/google-chrome-stable_current_amd64.deb
+    state: present
+  when: chrome_check.rc != 0
+
+- name: Remove Chrome installation file
+  file:
+    path: /tmp/google-chrome-stable_current_amd64.deb
+    state: absent
+  when: chrome_check.rc != 0
+
+- name: Get installed Chrome version
+  shell: google-chrome --version | grep -oP '\d+\.\d+\.\d+\.\d+' | head -1
+  register: chrome_version
+  changed_when: false
+
+- name: Get compatible ChromeDriver version
+  uri:
+    url: "https://googlechromelabs.github.io/chrome-for-testing/LATEST_RELEASE_{{ chrome_version.stdout.split('.')[0] }}"
+    return_content: yes
+  register: chromedriver_version
+
+- name: Check if ChromeDriver is already installed with correct version
+  stat:
+    path: /usr/local/bin/chromedriver
+  register: chromedriver_stat
+
+- name: Get current ChromeDriver version if exists
+  command: /usr/local/bin/chromedriver --version
+  register: current_chromedriver_version
+  failed_when: false
+  changed_when: false
+  when: chromedriver_stat.stat.exists
+
+- name: Download ChromeDriver
+  get_url:
+    url: "https://storage.googleapis.com/chrome-for-testing-public/{{ chromedriver_version.content | trim }}/linux64/chromedriver-linux64.zip"
+    dest: /tmp/chromedriver-linux64.zip
+    mode: '0644'
+  when: not chromedriver_stat.stat.exists or chromedriver_version.content | trim not in current_chromedriver_version.stdout | default('')
+
+- name: Install unzip if not present
+  apt:
+    name: unzip
+    state: present
+  when: not chromedriver_stat.stat.exists or chromedriver_version.content | trim not in current_chromedriver_version.stdout | default('')
+
+- name: Extract ChromeDriver
+  unarchive:
+    src: /tmp/chromedriver-linux64.zip
+    dest: /tmp
+    remote_src: yes
+  when: not chromedriver_stat.stat.exists or chromedriver_version.content | trim not in current_chromedriver_version.stdout | default('')
+
+- name: Install ChromeDriver
+  copy:
+    src: /tmp/chromedriver-linux64/chromedriver
+    dest: /usr/local/bin/chromedriver
+    mode: '0755'
+    remote_src: yes
+  when: not chromedriver_stat.stat.exists or chromedriver_version.content | trim not in current_chromedriver_version.stdout | default('')
+
+- name: Remove ChromeDriver installation files
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /tmp/chromedriver-linux64.zip
+    - /tmp/chromedriver-linux64
+  when: not chromedriver_stat.stat.exists or chromedriver_version.content | trim not in current_chromedriver_version.stdout | default('')
+
+- name: Verify Chrome installation
+  command: google-chrome --version
+  register: chrome_verify
+  changed_when: false
+
+- name: Verify ChromeDriver installation
+  command: chromedriver --version
+  register: chromedriver_verify
+  changed_when: false
+
+- name: Display Chrome version
+  debug:
+    msg: "Installed Chrome version: {{ chrome_verify.stdout }}"
+
+- name: Display ChromeDriver version
+  debug:
+    msg: "Installed ChromeDriver version: {{ chromedriver_verify.stdout }}"

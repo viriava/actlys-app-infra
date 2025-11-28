@@ -1,0 +1,8 @@
+---
+# Xvfb default configuration
+xvfb_display: ":99"
+xvfb_screen: "0"
+xvfb_resolution: "1920x1080x24"
+
+# Google Chrome download URL
+chrome_download_url: "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"

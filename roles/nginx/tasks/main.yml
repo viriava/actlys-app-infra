@@ -1,0 +1,76 @@
+---
+- name: Install Nginx
+  apt:
+    name: nginx
+    state: present
+
+- name: Install Certbot
+  apt:
+    name:
+      - certbot
+    state: present
+
+- name: Check if SSL certificate already exists
+  stat:
+    path: "{{ ssl_certificate_path }}"
+  register: ssl_cert
+
+- name: Stop Nginx temporarily for certificate generation
+  systemd:
+    name: nginx
+    state: stopped
+  when: not ssl_cert.stat.exists
+
+- name: Obtain SSL certificate with Certbot (standalone mode)
+  command: >
+    certbot certonly --standalone
+    -d {{ nginx_server_name }}
+    --non-interactive
+    --agree-tos
+    --email admin@{{ nginx_server_name }}
+    --keep-until-expiring
+  when: not ssl_cert.stat.exists
+
+- name: Configure Nginx site (PHP)
+  template:
+    src: nginx_php.conf.j2
+    dest: "/etc/nginx/sites-available/{{ nginx_server_name }}"
+    mode: '0644'
+  when: nginx_backend_type is not defined or nginx_backend_type == 'php'
+  notify: restart nginx
+
+- name: Configure Nginx site (Python)
+  template:
+    src: nginx_python.conf.j2
+    dest: "/etc/nginx/sites-available/{{ nginx_server_name }}"
+    mode: '0644'
+  when: nginx_backend_type is defined and nginx_backend_type == 'python'
+  notify: restart nginx
+
+- name: Enable Nginx site
+  file:
+    src: "/etc/nginx/sites-available/{{ nginx_server_name }}"
+    dest: "/etc/nginx/sites-enabled/{{ nginx_server_name }}"
+    state: link
+  notify: restart nginx
+
+- name: Remove default Nginx site if not used
+  file:
+    path: /etc/nginx/sites-enabled/default
+    state: absent
+  when: nginx_server_name != "default"
+  notify: restart nginx
+
+- name: Set up Certbot renewal cron job
+  cron:
+    name: "Certbot renewal"
+    minute: "0"
+    hour: "3"
+    job: "certbot renew --quiet --post-hook 'systemctl reload nginx'"
+    state: present
+
+- name: Start and enable Nginx
+  systemd:
+    name: nginx
+    state: started
+    enabled: yes
