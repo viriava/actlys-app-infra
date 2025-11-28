@@ -37,5 +37,7 @@
       tags: [base]
     - role: xvfb
       tags: [xvfb]
+    - role: vnc
+      tags: [vnc]
     - role: nginx
       tags: [nginx]

@@ -1,0 +1,70 @@
+---
+- name: Install x11vnc
+  ansible.builtin.apt:
+    name:
+      - x11vnc
+    state: present
+    update_cache: true
+
+- name: Create x11vnc config directory
+  ansible.builtin.file:
+    path: /etc/x11vnc
+    state: directory
+    mode: '0755'
+    owner: root
+    group: root
+
+- name: Create VNC password file with x11vnc
+  ansible.builtin.command:
+    cmd: x11vnc -storepasswd {{ vnc_password }} {{ vnc_password_file }}
+  no_log: true
+  args:
+    creates: "{{ vnc_password_file }}"
+
+- name: Set correct permissions on password file
+  ansible.builtin.file:
+    path: "{{ vnc_password_file }}"
+    mode: '0600'
+    owner: root
+    group: root
+
+- name: Deploy x11vnc systemd service
+  ansible.builtin.template:
+    src: x11vnc.service.j2
+    dest: /etc/systemd/system/x11vnc.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart x11vnc
+
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Enable and start x11vnc service
+  ansible.builtin.systemd:
+    name: x11vnc
+    enabled: true
+    state: started
+
+- name: Wait for x11vnc to start
+  ansible.builtin.wait_for:
+    port: "{{ vnc_port }}"
+    host: 127.0.0.1
+    delay: 2
+    timeout: 10
+
+- name: Verify x11vnc is listening
+  ansible.builtin.shell:
+    cmd: set -o pipefail && ss -tlnp | grep {{ vnc_port }}
+    executable: /bin/bash
+  register: vnc_port_check
+  changed_when: false
+  failed_when: vnc_port_check.rc != 0
+
+- name: Display VNC connection information
+  ansible.builtin.debug:
+    msg:
+      - "VNC server is running on port {{ vnc_port }}"
+      - "Connect using SSH tunnel: ssh -L {{ vnc_port }}:localhost:{{ vnc_port }} user@{{ ansible_host }}"
+      - "Then connect VNC client to: localhost:{{ vnc_port }}"

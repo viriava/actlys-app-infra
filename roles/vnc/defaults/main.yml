@@ -1,0 +1,6 @@
+---
+# VNC default configuration
+# vnc_password should be defined in vars/secrets.yml
+vnc_port: 5900
+vnc_display: ":99"  # Should match xvfb_display
+vnc_password_file: "/etc/x11vnc/passwd"

@@ -1,0 +1,14 @@
+[Unit]
+Description=x11vnc VNC Server for Display {{ vnc_display }}
+After=xvfb.service
+Requires=xvfb.service
+
+[Service]
+Type=simple
+Environment="DISPLAY={{ vnc_display }}"
+ExecStart=/usr/bin/x11vnc -display {{ vnc_display }} -forever -shared -rfbport {{ vnc_port }} -rfbauth {{ vnc_password_file }}
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
