@@ -6,7 +6,7 @@ Requires=xvfb.service
 [Service]
 Type=simple
 Environment="DISPLAY={{ vnc_display }}"
-ExecStart=/usr/bin/x11vnc -display {{ vnc_display }} -forever -shared -rfbport {{ vnc_port }} -rfbauth {{ vnc_password_file }}
+ExecStart=/usr/bin/x11vnc -display {{ vnc_display }} -forever -shared -rfbport {{ vnc_port }} -rfbauth {{ vnc_password_file }} -xkb -cursor arrow -cursor_drag -noxdamage -clip {{ vnc_clipboard_geometry | default('1280x1024+0+0') }}
 Restart=always
 RestartSec=3
 

@@ -1,8 +1,10 @@
 ---
-- name: Install x11vnc
+- name: Install x11vnc and clipboard utilities
   ansible.builtin.apt:
     name:
       - x11vnc
+      - autocutsel
+      - xsel
     state: present
     update_cache: true
 
@@ -28,6 +30,24 @@
     owner: root
     group: root
 
+- name: Deploy autocutsel CLIPBOARD systemd service
+  ansible.builtin.template:
+    src: autocutsel.service.j2
+    dest: /etc/systemd/system/autocutsel.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart autocutsel
+
+- name: Deploy autocutsel PRIMARY systemd service
+  ansible.builtin.template:
+    src: autocutsel-primary.service.j2
+    dest: /etc/systemd/system/autocutsel-primary.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart autocutsel-primary
+
 - name: Deploy x11vnc systemd service
   ansible.builtin.template:
     src: x11vnc.service.j2
@@ -40,6 +60,18 @@
 - name: Reload systemd daemon
   ansible.builtin.systemd:
     daemon_reload: true
+
+- name: Enable and start autocutsel CLIPBOARD service
+  ansible.builtin.systemd:
+    name: autocutsel
+    enabled: true
+    state: started
+
+- name: Enable and start autocutsel PRIMARY service
+  ansible.builtin.systemd:
+    name: autocutsel-primary
+    enabled: true
+    state: started
 
 - name: Enable and start x11vnc service
   ansible.builtin.systemd:

@@ -23,6 +23,7 @@
       - libxkbcommon0
       - libxrandr2
       - xdg-utils
+      - mesa-utils
     state: present
     update_cache: yes
 
