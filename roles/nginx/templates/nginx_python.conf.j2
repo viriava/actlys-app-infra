@@ -70,9 +70,9 @@ server {
         proxy_set_header Connection "upgrade";
 
         # Timeouts
-        proxy_connect_timeout {{ nginx_proxy_connect_timeout | default('60s') }};
-        proxy_send_timeout {{ nginx_proxy_send_timeout | default('60s') }};
-        proxy_read_timeout {{ nginx_proxy_read_timeout | default('60s') }};
+        proxy_connect_timeout {{ nginx_proxy_connect_timeout | default('120s') }};
+        proxy_send_timeout {{ nginx_proxy_send_timeout | default('120s') }};
+        proxy_read_timeout {{ nginx_proxy_read_timeout | default('120s') }};
 
         # Buffering
         proxy_buffering on;
