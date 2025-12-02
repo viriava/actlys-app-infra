@@ -1,15 +1,4 @@
 ---
-- name: Restart autocutsel
-  ansible.builtin.systemd:
-    name: autocutsel
-    state: restarted
-    daemon_reload: true
-
-- name: Restart autocutsel-primary
-  ansible.builtin.systemd:
-    name: autocutsel-primary
-    state: restarted
-    daemon_reload: true
 
 - name: Restart x11vnc
   ansible.builtin.systemd:
