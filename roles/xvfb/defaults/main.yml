@@ -4,5 +4,9 @@ xvfb_display: ":99"
 xvfb_screen: "0"
 xvfb_resolution: "1920x1080x24"
 
-# Google Chrome download URL
-chrome_download_url: "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"
+# Google Chrome version (143.0.7499.40)
+chrome_version_override: "143.0.7499.40"
+chrome_download_url: "https://storage.googleapis.com/chrome-for-testing-public/{{ chrome_version_override }}/linux64/chrome-linux64.zip"
+
+# ChromeDriver version (set to specific version or 'auto' for automatic detection)
+chromedriver_version_override: "143.0.7499.40"

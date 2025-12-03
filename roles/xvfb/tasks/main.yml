@@ -53,41 +53,99 @@
     create: true
     mode: '0644'
 
-- name: Check if Google Chrome is already installed
-  command: which google-chrome
-  register: chrome_check
-  failed_when: false
+- name: Check current Chrome version
+  shell: google-chrome --version 2>/dev/null | grep -oP '\d+\.\d+\.\d+\.\d+' | head -1 || echo "not_installed"
+  register: current_chrome_version
   changed_when: false
+
+- name: Set Chrome installation needed flag
+  set_fact:
+    chrome_needs_install: "{{ current_chrome_version.stdout != chrome_version_override }}"
+
+- name: Remove old Chrome .deb package if installed
+  apt:
+    name: google-chrome-stable
+    state: absent
+  when: chrome_needs_install
+
+- name: Remove old Chrome binaries and directories
+  file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /usr/local/bin/google-chrome
+    - /usr/bin/google-chrome
+    - /opt/chrome
+    - /opt/google
+  when: chrome_needs_install
+
+- name: Install unzip if not present
+  apt:
+    name: unzip
+    state: present
+  when: chrome_needs_install
 
 - name: Download Google Chrome
   get_url:
-    url: "{{ chrome_download_url }}"
-    dest: /tmp/google-chrome-stable_current_amd64.deb
+    url: "https://storage.googleapis.com/chrome-for-testing-public/{{ chrome_version_override }}/linux64/chrome-linux64.zip"
+    dest: /tmp/chrome-linux64.zip
     mode: '0644'
-  when: chrome_check.rc != 0
+  when: chrome_needs_install
 
-- name: Install Google Chrome
-  apt:
-    deb: /tmp/google-chrome-stable_current_amd64.deb
-    state: present
-  when: chrome_check.rc != 0
+- name: Extract Chrome
+  unarchive:
+    src: /tmp/chrome-linux64.zip
+    dest: /tmp
+    remote_src: yes
+  when: chrome_needs_install
 
-- name: Remove Chrome installation file
+- name: Create Chrome installation directory
   file:
-    path: /tmp/google-chrome-stable_current_amd64.deb
+    path: /opt/chrome
+    state: directory
+    mode: '0755'
+  when: chrome_needs_install
+
+- name: Install Chrome
+  command: cp -r /tmp/chrome-linux64/. /opt/chrome/
+  when: chrome_needs_install
+
+- name: Create Chrome wrapper script
+  copy:
+    dest: /usr/local/bin/google-chrome
+    mode: '0755'
+    content: |
+      #!/bin/bash
+      # Wrapper script for Chrome from Chrome for Testing
+      export CHROME_PATH="/opt/chrome/chrome"
+      exec /opt/chrome/chrome "$@"
+  when: chrome_needs_install
+
+- name: Create chrome symlink (alternative name)
+  file:
+    src: /usr/local/bin/google-chrome
+    dest: /usr/bin/google-chrome
+    state: link
+    force: yes
+  when: chrome_needs_install
+
+- name: Remove Chrome installation files
+  file:
+    path: "{{ item }}"
     state: absent
-  when: chrome_check.rc != 0
+  loop:
+    - /tmp/chrome-linux64.zip
+    - /tmp/chrome-linux64
+  when: chrome_needs_install
 
 - name: Get installed Chrome version
   shell: google-chrome --version | grep -oP '\d+\.\d+\.\d+\.\d+' | head -1
   register: chrome_version
   changed_when: false
 
-- name: Get compatible ChromeDriver version
-  uri:
-    url: "https://googlechromelabs.github.io/chrome-for-testing/LATEST_RELEASE_{{ chrome_version.stdout.split('.')[0] }}"
-    return_content: yes
-  register: chromedriver_version
+- name: Set ChromeDriver version
+  set_fact:
+    chromedriver_version: "{{ chromedriver_version_override }}"
 
 - name: Check if ChromeDriver is already installed with correct version
   stat:
@@ -103,23 +161,23 @@
 
 - name: Download ChromeDriver
   get_url:
-    url: "https://storage.googleapis.com/chrome-for-testing-public/{{ chromedriver_version.content | trim }}/linux64/chromedriver-linux64.zip"
+    url: "https://storage.googleapis.com/chrome-for-testing-public/{{ chromedriver_version }}/linux64/chromedriver-linux64.zip"
     dest: /tmp/chromedriver-linux64.zip
     mode: '0644'
-  when: not chromedriver_stat.stat.exists or chromedriver_version.content | trim not in current_chromedriver_version.stdout | default('')
+  when: not chromedriver_stat.stat.exists or chromedriver_version not in current_chromedriver_version.stdout | default('')
 
 - name: Install unzip if not present
   apt:
     name: unzip
     state: present
-  when: not chromedriver_stat.stat.exists or chromedriver_version.content | trim not in current_chromedriver_version.stdout | default('')
+  when: not chromedriver_stat.stat.exists or chromedriver_version not in current_chromedriver_version.stdout | default('')
 
 - name: Extract ChromeDriver
   unarchive:
     src: /tmp/chromedriver-linux64.zip
     dest: /tmp
     remote_src: yes
-  when: not chromedriver_stat.stat.exists or chromedriver_version.content | trim not in current_chromedriver_version.stdout | default('')
+  when: not chromedriver_stat.stat.exists or chromedriver_version not in current_chromedriver_version.stdout | default('')
 
 - name: Install ChromeDriver
   copy:
@@ -127,7 +185,7 @@
     dest: /usr/local/bin/chromedriver
     mode: '0755'
     remote_src: yes
-  when: not chromedriver_stat.stat.exists or chromedriver_version.content | trim not in current_chromedriver_version.stdout | default('')
+  when: not chromedriver_stat.stat.exists or chromedriver_version not in current_chromedriver_version.stdout | default('')
 
 - name: Remove ChromeDriver installation files
   file:
@@ -136,7 +194,7 @@
   loop:
     - /tmp/chromedriver-linux64.zip
     - /tmp/chromedriver-linux64
-  when: not chromedriver_stat.stat.exists or chromedriver_version.content | trim not in current_chromedriver_version.stdout | default('')
+  when: not chromedriver_stat.stat.exists or chromedriver_version not in current_chromedriver_version.stdout | default('')
 
 - name: Verify Chrome installation
   command: google-chrome --version
