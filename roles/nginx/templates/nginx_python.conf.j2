@@ -50,7 +50,7 @@ server {
     add_header Referrer-Policy "no-referrer-when-downgrade" always;
 
     # Client body size limit
-    client_max_body_size {{ nginx_client_max_body_size | default('10M') }};
+    client_max_body_size {{ nginx_client_max_body_size | default('50M') }};
 
     # Proxy settings for Python application
     location / {
