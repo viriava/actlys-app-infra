@@ -1,6 +1,6 @@
 ---
 # Webservers specific configuration
-nginx_server_name: "app-stg.actlys.com"
+nginx_server_name: "app.actlys.com"
 nginx_backend_type: "php"
 
 # Web root directory
