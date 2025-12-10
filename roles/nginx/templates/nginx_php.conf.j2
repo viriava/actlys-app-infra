@@ -53,10 +53,6 @@ server {
     # Client body size limit
     client_max_body_size {{ nginx_client_max_body_size | default('10M') }};
 
-    location / {
-        try_files $uri $uri/ /index.php?$query_string;
-    }
-
     location ~ \.php$ {
         include snippets/fastcgi-php.conf;
         fastcgi_pass unix:{{ php_fpm_pool.listen }};
@@ -66,6 +62,24 @@ server {
         # PHP-specific timeouts
         fastcgi_read_timeout {{ nginx_fastcgi_read_timeout | default('60') }};
         fastcgi_send_timeout {{ nginx_fastcgi_send_timeout | default('60') }};
+    }
+
+    # PHP app
+    location ^~ /backend/ {
+        root {{ web_root }};
+
+        try_files $uri $uri/ /backend/index.php?$query_string;
+
+        location ~ \.php$ {
+           fastcgi_pass unix:{{ php_fpm_pool.listen }};
+           fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+           include fastcgi_params;
+      }
+    }
+
+    # React app
+    location / {
+        try_files $uri /index.html;
     }
 
     # Deny access to hidden files
