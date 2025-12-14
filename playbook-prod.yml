@@ -1,0 +1,43 @@
+---
+# LEMP Stack Setup - Webservers (Production)
+- name: Setup LEMP Stack with PHP 8.4 - Production
+  hosts: webservers
+  become: yes
+
+  vars_files:
+    - inventories/prod/vars/main.yml
+    - inventories/prod/vars/secrets.yml
+
+  collections:
+    - community.mysql
+
+  roles:
+    - role: base
+      tags: [base]
+    - role: php
+      tags: [php]
+    - role: nginx
+      tags: [nginx]
+    - role: mysql
+      tags: [mysql]
+    - role: redis
+      tags: [redis]
+
+# Backend Servers Setup (Python) - Production
+- name: Setup Backend Servers with Python - Production
+  hosts: backends
+  become: yes
+
+  vars_files:
+    - inventories/prod/vars/main.yml
+    - inventories/prod/vars/secrets.yml
+
+  roles:
+    - role: base
+      tags: [base]
+    - role: xvfb
+      tags: [xvfb]
+    - role: vnc
+      tags: [vnc]
+    - role: nginx
+      tags: [nginx]

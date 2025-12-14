@@ -1,5 +1,5 @@
 ---
-# Backends specific configuration
+# Backends specific configuration - STAGING
 nginx_server_name: "app-helpers-api.actlys.com"
 nginx_backend_type: "python"
 

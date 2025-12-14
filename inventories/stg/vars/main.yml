@@ -1,13 +1,14 @@
 ---
-# Shared configuration across all server groups
+# Staging Environment - Shared Variables
+
+# Environment identifier
+environment: staging
 
 # SSL Certificate Configuration (Let's Encrypt)
-# Used by both webservers and backends (nginx)
 ssl_certificate_path: "/etc/letsencrypt/live/{{ nginx_server_name }}/fullchain.pem"
 ssl_certificate_key_path: "/etc/letsencrypt/live/{{ nginx_server_name }}/privkey.pem"
 
 # Cloudflare IPv4 ranges (updated as of 2025)
-# Used for IP whitelisting in nginx across all server groups
 cloudflare_ipv4:
   - "103.21.244.0/22"
   - "103.22.200.0/22"

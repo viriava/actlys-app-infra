@@ -2,7 +2,8 @@
   "permissions": {
     "allow": [
       "Bash(ansible-vault encrypt:*)",
-      "Bash(mkdir:*)"
+      "Bash(mkdir:*)",
+      "Bash(find:*)"
     ],
     "deny": [],
     "ask": []

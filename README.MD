@@ -2,10 +2,12 @@
 
 Automated deployment of a complete LEMP (Linux, Nginx, MySQL, PHP) stack with Redis on Debian-based systems.
 
+Multi-environment infrastructure with separate staging and production configurations.
+
 ## Requirements
 - Debian 11/12/13 or Ubuntu 20.04+
 - Ansible 2.9+
-- SSH access to target server
+- SSH access to target servers
 
 ## Quick Start
 
@@ -16,201 +18,238 @@ Automated deployment of a complete LEMP (Linux, Nginx, MySQL, PHP) stack with Re
    ansible-galaxy collection install -r requirements.yml
    ```
 
-2. **Configure your server inventory** - Edit [inventory.ini](inventory.ini):
-   ```ini
-   [webservers]
-   your_server ansible_host=your-server.com ansible_user=your_user
-   ```
+2. **Configure server inventories**:
+   - Edit staging hosts: `inventories/stg/hosts.ini`
+   - Edit production hosts: `inventories/prod/hosts.ini`
 
-3. **Set vault password** - Edit [.vault_pass.txt](.vault_pass.txt) with a strong password
+3. **Set vault password** - Edit `.vault_pass.txt` with a strong password
 
-4. **Configure secrets** - Set your MySQL root password:
+4. **Configure secrets**:
    ```bash
-   ansible-vault edit vars/secrets.yml --vault-password-file .vault_pass.txt
+   # Staging secrets
+   ansible-vault edit inventories/stg/vars/secrets.yml
+
+   # Production secrets (use different passwords!)
+   ansible-vault edit inventories/prod/vars/secrets.yml
    ```
-   Update `mysql_root_password` to your desired secure password
 
 5. **Customize configuration** (optional):
-   - Edit [vars/main.yml](vars/main.yml) for global settings (PHP-FPM, OPcache, Redis, etc.)
-   - Edit [group_vars/webservers.yml](group_vars/webservers.yml) for webserver-specific settings
-   - Edit [group_vars/backends.yml](group_vars/backends.yml) for backend-specific settings
-   - Set host-specific variables directly in [inventory.ini](inventory.ini)
+   - Staging: Edit files in `inventories/stg/group_vars/`
+   - Production: Edit files in `inventories/prod/group_vars/`
 
 ### Deploy
 
-**Run the playbook for all hosts**:
+**Quick commands using Makefile**:
 ```bash
-ansible-playbook -i inventory.ini playbook.yml --vault-password-file .vault_pass.txt
+# See all available commands
+make help
+
+# Deploy to staging
+make stg-deploy
+
+# Check staging changes (dry-run)
+make stg-check
+
+# Show staging diff
+make stg-diff
+
+# Deploy to production
+make prod-deploy
 ```
 
-**Run the playbook for a specific group**:
+**Manual deployment**:
 ```bash
-# Run only for webservers
-ansible-playbook -i inventory.ini playbook.yml --vault-password-file .vault_pass.txt --limit webservers
+# Deploy all staging servers
+ansible-playbook -i inventories/stg/hosts.ini playbook-stg.yml
 
-# Run only for backends
-ansible-playbook -i inventory.ini playbook.yml --vault-password-file .vault_pass.txt --limit backends
+# Deploy only staging webservers
+ansible-playbook -i inventories/stg/hosts.ini playbook-stg.yml --limit webservers
 
-# Run for specific host
-ansible-playbook -i inventory.ini playbook.yml --vault-password-file .vault_pass.txt --limit actlys_stg
+# Deploy only staging backends
+ansible-playbook -i inventories/stg/hosts.ini playbook-stg.yml --limit backends
+
+# Deploy specific roles only
+ansible-playbook -i inventories/stg/hosts.ini playbook-stg.yml --tags nginx,php
 ```
 
-**Run specific roles only**:
+## Makefile Commands
+
+All available make targets:
+
 ```bash
-# Run only the base role for all servers
-ansible-playbook -i inventory.ini playbook.yml --vault-password-file .vault_pass.txt --tags base
+make help              # Show all available commands
 
-# Run only nginx role for webservers
-ansible-playbook -i inventory.ini playbook.yml --vault-password-file .vault_pass.txt --limit webservers --tags nginx
+# Staging
+make stg-deploy        # Deploy all staging servers
+make stg-webservers    # Deploy staging webservers only
+make stg-backends      # Deploy staging backends only
+make stg-check         # Check staging servers (dry-run)
+make stg-diff          # Show diff for staging servers
+make stg-list          # List staging inventory
 
-# Run multiple roles
-ansible-playbook -i inventory.ini playbook.yml --vault-password-file .vault_pass.txt --tags "php,mysql"
-```
-
-**Check deployment** (dry-run):
-```bash
-ansible-playbook -i inventory.ini playbook.yml --vault-password-file .vault_pass.txt --check
-```
-
-**Run with verbose output**:
-```bash
-ansible-playbook -i inventory.ini playbook.yml --vault-password-file .vault_pass.txt -v
+# Production
+make prod-deploy       # Deploy all production servers
+make prod-webservers   # Deploy production webservers only
+make prod-backends     # Deploy production backends only
+make prod-check        # Check production servers (dry-run)
+make prod-diff         # Show diff for production servers
+make prod-list         # List production inventory
 ```
 
 ### Common Commands
 
 **Test connectivity**:
 ```bash
-# Test all servers
-ansible -i inventory.ini all -m ping
+# Test staging servers
+ansible -i inventories/stg/hosts.ini all -m ping
 
-# Test webservers only
-ansible -i inventory.ini webservers -m ping
-
-# Test backends only
-ansible -i inventory.ini backends -m ping
+# Test production servers
+ansible -i inventories/prod/hosts.ini all -m ping
 ```
 
 **Check service status**:
 ```bash
-# Check webserver services
-ansible -i inventory.ini webservers -b -m shell -a "systemctl status php8.4-fpm nginx mysql redis-server"
+# Check staging webserver services
+ansible -i inventories/stg/hosts.ini webservers -b -m shell -a "systemctl status php8.4-fpm nginx mysql redis-server"
 
-# Check backend services
-ansible -i inventory.ini backends -b -m shell -a "systemctl status nginx"
+# Check staging backend services
+ansible -i inventories/stg/hosts.ini backends -b -m shell -a "systemctl status nginx"
 ```
 
 **Restart services**:
 ```bash
-# Restart services on webservers
-ansible -i inventory.ini webservers -b -m systemd -a "name=nginx state=restarted"
-ansible -i inventory.ini webservers -b -m systemd -a "name=php8.4-fpm state=restarted"
+# Restart staging nginx
+ansible -i inventories/stg/hosts.ini webservers -b -m systemd -a "name=nginx state=restarted"
 
-# Restart services on backends
-ansible -i inventory.ini backends -b -m systemd -a "name=nginx state=restarted"
+# Restart staging PHP-FPM
+ansible -i inventories/stg/hosts.ini webservers -b -m systemd -a "name=php8.4-fpm state=restarted"
 ```
 
-**Run ad-hoc commands on specific groups**:
+**Run ad-hoc commands**:
 ```bash
-# Update packages on webservers only
-ansible -i inventory.ini webservers -b -m apt -a "update_cache=yes upgrade=dist"
-
-# Update packages on backends only
-ansible -i inventory.ini backends -b -m apt -a "update_cache=yes upgrade=dist"
+# Update packages on staging webservers
+ansible -i inventories/stg/hosts.ini webservers -b -m apt -a "update_cache=yes upgrade=dist"
 ```
 
 ## Secure Password Management
 
-This playbook uses **Ansible Vault** to encrypt sensitive data:
+This playbook uses **Ansible Vault** to encrypt sensitive data. Each environment has its own encrypted secrets file:
 
-- **Encrypted file**: [vars/secrets.yml](vars/secrets.yml) - Contains MySQL root password (safe to commit)
-- **Vault password**: [.vault_pass.txt](.vault_pass.txt) - Encryption key (never commit, already in .gitignore)
+- **Staging secrets**: `inventories/stg/vars/secrets.yml` - Staging MySQL passwords
+- **Production secrets**: `inventories/prod/vars/secrets.yml` - Production MySQL passwords (SEPARATE!)
+- **Vault password**: `.vault_pass.txt` - Encryption key (never commit, already in .gitignore)
 
 ### Managing Secrets
 
-**View decrypted secrets** (display contents without modifying file):
+**View decrypted secrets**:
 ```bash
-ansible-vault view vars/secrets.yml --vault-password-file .vault_pass.txt
+# Staging
+ansible-vault view inventories/stg/vars/secrets.yml
+
+# Production
+ansible-vault view inventories/prod/vars/secrets.yml
 ```
 
-**Edit encrypted secrets** (edit in-place, remains encrypted):
+**Edit encrypted secrets**:
 ```bash
-ansible-vault edit vars/secrets.yml --vault-password-file .vault_pass.txt
+# Staging
+ansible-vault edit inventories/stg/vars/secrets.yml
+
+# Production
+ansible-vault edit inventories/prod/vars/secrets.yml
 ```
 
 **Change vault password** (rekey with new password):
 ```bash
-ansible-vault rekey vars/secrets.yml --vault-password-file .vault_pass.txt
+ansible-vault rekey inventories/stg/vars/secrets.yml
 ```
 
-**Decrypt file temporarily** (not recommended for production):
-```bash
-ansible-vault decrypt vars/secrets.yml --vault-password-file .vault_pass.txt
-```
-
-**Re-encrypt file**:
-```bash
-ansible-vault encrypt vars/secrets.yml --vault-password-file .vault_pass.txt
-```
-
-**Interactive mode** (prompts for password instead of using file):
-```bash
-ansible-vault view vars/secrets.yml
-ansible-vault edit vars/secrets.yml
-```
+### Best Practices
+- Use different MySQL passwords for staging vs production
+- Never commit `.vault_pass.txt` to version control
+- Consider using different vault passwords for prod vs staging (advanced)
 
 ## Project Structure
 
-This playbook uses a role-based architecture for better modularity and flexibility:
+Multi-environment role-based architecture following Ansible best practices:
 
 ```
 .
-├── inventory.ini           # Server inventory (webservers, backends)
-├── playbook.yml           # Main playbook orchestrating roles
-├── vars/
-│   ├── main.yml          # Global configuration variables
-│   └── secrets.yml       # Encrypted secrets (Ansible Vault)
-├── group_vars/
-│   ├── webservers.yml    # Webserver group-specific variables
-│   └── backends.yml      # Backend group-specific variables
-├── roles/
-│   ├── base/             # Base system packages
-│   ├── nginx/            # Nginx + SSL/Certbot
-│   ├── php/              # PHP 8.4 + extensions
-│   ├── mysql/            # MySQL 8 database
-│   └── redis/            # Redis cache
-└── templates/            # Legacy templates (moved to roles)
+├── inventories/
+│   ├── stg/                          # Staging environment
+│   │   ├── hosts.ini                 # Staging hosts
+│   │   ├── group_vars/               # Staging group vars
+│   │   │   ├── webservers.yml        # Staging webserver config
+│   │   │   └── backends.yml          # Staging backend config
+│   │   └── vars/
+│   │       ├── main.yml              # Staging shared vars
+│   │       └── secrets.yml           # Staging secrets (vault)
+│   └── prod/                         # Production environment
+│       ├── hosts.ini                 # Production hosts
+│       ├── group_vars/               # Production group vars
+│       │   ├── webservers.yml        # Production webserver config
+│       │   └── backends.yml          # Production backend config
+│       └── vars/
+│           ├── main.yml              # Production shared vars
+│           └── secrets.yml           # Production secrets (vault)
+├── playbook-stg.yml                  # Staging playbook
+├── playbook-prod.yml                 # Production playbook
+├── Makefile                          # Convenient deployment commands
+└── roles/
+    ├── base/                         # Base system packages
+    ├── nginx/                        # Nginx + SSL/Certbot
+    ├── php/                          # PHP 8.4 + extensions
+    ├── mysql/                        # MySQL 8 database
+    ├── redis/                        # Redis cache
+    ├── xvfb/                         # Virtual framebuffer (backends)
+    └── vnc/                          # VNC server (backends)
 ```
 
 ## Configuration Hierarchy
 
-Variables are loaded in the following order (later overrides earlier):
+Variables are loaded in the following precedence (highest to lowest):
 
-1. **Global defaults**: [vars/main.yml](vars/main.yml) - Settings for all servers
-2. **Group variables**: [group_vars/](group_vars/) - Group-specific overrides
-   - [group_vars/webservers.yml](group_vars/webservers.yml) - Only for webservers
-   - [group_vars/backends.yml](group_vars/backends.yml) - Only for backends
-3. **Host variables**: [inventory.ini](inventory.ini) - Per-host overrides (highest priority)
+1. **Host variables**: `inventories/{env}/host_vars/` - Per-host overrides
+2. **Group variables**: `inventories/{env}/group_vars/` - Group-specific settings
+3. **Environment variables**: `inventories/{env}/vars/` - Environment-wide settings
+4. **Role defaults**: `roles/*/defaults/` - Default values
 
-### Example: Setting Different Server Names
+### Environment Differences
 
-**Method 1: Group variables** (recommended for group-wide settings):
-```yaml
-# group_vars/backends.yml
-nginx_server_name: "api-backend.actlys.com"
-```
+**Staging** (`inventories/stg/`):
+- Lower resource limits (PHP workers: 50, Redis: 256MB)
+- Shorter timeouts (120s)
+- Suitable for testing
 
-**Method 2: Host variables** (for per-host customization):
-```ini
-# inventory.ini
-[backends]
-backend1 ansible_host=backend1.example.com nginx_server_name=api1.actlys.com
-backend2 ansible_host=backend2.example.com nginx_server_name=api2.actlys.com
-```
+**Production** (`inventories/prod/`):
+- Higher resource limits (PHP workers: 100, Redis: 512MB)
+- Longer timeouts (180s)
+- Optimized for performance
 
-**Method 3: Playbook variables** (for temporary overrides):
+### Example: Customizing Variables
+
+**Method 1: Environment-wide** (affects all hosts in environment):
 ```bash
-ansible-playbook -i inventory.ini playbook.yml --extra-vars "nginx_server_name=custom.actlys.com"
+# Edit staging environment vars
+vim inventories/stg/vars/main.yml
+```
+
+**Method 2: Group-specific** (affects all hosts in group):
+```bash
+# Edit staging webservers
+vim inventories/stg/group_vars/webservers.yml
+```
+
+**Method 3: Host-specific** (affects single host):
+```ini
+# inventories/stg/hosts.ini
+[webservers]
+web1 ansible_host=web1.example.com nginx_server_name=custom.actlys.com
+```
+
+**Method 4: Runtime override** (temporary):
+```bash
+make stg-deploy --extra-vars "nginx_server_name=custom.actlys.com"
 ```
 
 ### Server Groups
@@ -247,12 +286,13 @@ The nginx role automatically configures different templates based on `nginx_back
 - Health check endpoint
 - Used by backends group
 
-Configure Python backend settings in [group_vars/backends.yml](group_vars/backends.yml):
-```yaml
-python_app_host: "127.0.0.1"
-python_app_port: "8000"
-python_static_root: "/var/www/api/static/"
-python_media_root: "/var/www/api/media/"
+Configure Python backend settings per environment:
+```bash
+# Staging
+vim inventories/stg/group_vars/backends.yml
+
+# Production
+vim inventories/prod/group_vars/backends.yml
 ```
 
 ## What's Installed
@@ -266,26 +306,31 @@ python_media_root: "/var/www/api/media/"
 
 ### Default Configuration
 
-All configuration can be customized in [vars/main.yml](vars/main.yml):
+Configuration differs by environment. Customize in `inventories/{env}/group_vars/`:
 
-**PHP-FPM Pool**:
+**Staging PHP-FPM** (`inventories/stg/group_vars/webservers.yml`):
 - Max children: 50
 - Start servers: 5
 - Min spare: 5, Max spare: 10
-- Socket: `/run/php/php8.4-fpm.sock`
 
-**OPcache**:
+**Production PHP-FPM** (`inventories/prod/group_vars/webservers.yml`):
+- Max children: 100
+- Start servers: 10
+- Min spare: 10, Max spare: 20
+
+**Staging OPcache**:
 - Memory: 128MB
 - Max files: 10000
-- Revalidate frequency: 2 seconds
 
-**Redis**:
-- Bind: 127.0.0.1 (localhost only)
-- Max memory: 256MB
-- Eviction policy: allkeys-lru
+**Production OPcache**:
+- Memory: 256MB
+- Max files: 20000
+
+**Staging Redis**: 256MB max memory
+**Production Redis**: 512MB max memory
 
 **MySQL**:
-- Root password: Set from encrypted [vars/secrets.yml](vars/secrets.yml)
+- Root password: Set from encrypted secrets per environment
 
 ## After Installation
 

@@ -12,33 +12,28 @@
       - php8.4-zip
       - php8.4-gd
       - php8.4-intl
+      - php8.4-common
+      - php8.4-igbinary
+      - php8.4-opcache
     state: present
     update_cache: yes
 
 - name: Configure PHP-FPM pool
-  lineinfile:
-    path: "/etc/php/{{ php_version }}/fpm/pool.d/www.conf"
-    regexp: "{{ item.regexp }}"
-    line: "{{ item.line }}"
-  loop:
-    - { regexp: '^;?listen =', line: "listen = {{ php_fpm_pool.listen }}" }
-    - { regexp: '^;?pm.max_children', line: "pm.max_children = {{ php_fpm_pool.max_children }}" }
-    - { regexp: '^;?pm.start_servers', line: "pm.start_servers = {{ php_fpm_pool.start_servers }}" }
-    - { regexp: '^;?pm.min_spare_servers', line: "pm.min_spare_servers = {{ php_fpm_pool.min_spare_servers }}" }
-    - { regexp: '^;?pm.max_spare_servers', line: "pm.max_spare_servers = {{ php_fpm_pool.max_spare_servers }}" }
+  template:
+    src: www.conf
+    dest: "/etc/php/{{ php_version }}/fpm/pool.d/www.conf"
+    owner: root
+    group: root
+    mode: '0644'
   notify: restart php-fpm
 
-- name: Enable OPcache
-  lineinfile:
-    path: "/etc/php/{{ php_version }}/fpm/conf.d/10-opcache.ini"
-    line: "{{ item }}"
-    create: yes
-  loop:
-    - "opcache.enable={{ opcache.enable }}"
-    - "opcache.memory_consumption={{ opcache.memory_consumption }}"
-    - "opcache.interned_strings_buffer={{ opcache.interned_strings_buffer }}"
-    - "opcache.max_accelerated_files={{ opcache.max_accelerated_files }}"
-    - "opcache.revalidate_freq={{ opcache.revalidate_freq }}"
+- name: Configure OPcache
+  template:
+    src: 10-opcache.ini
+    dest: "/etc/php/{{ php_version }}/fpm/conf.d/10-opcache.ini"
+    owner: root
+    group: root
+    mode: '0644'
   notify: restart php-fpm
 
 - name: Start and enable PHP-FPM

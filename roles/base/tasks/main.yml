@@ -18,6 +18,8 @@
       # - software-properties-common
       - apt-transport-https
       - gnupg
+      - gzip
+      - rsync
     state: present
 
 - name: Install group-specific base packages
