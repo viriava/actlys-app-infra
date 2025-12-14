@@ -16,22 +16,22 @@ help:
 	@echo "  prod-list         - List production inventory"
 
 stg-deploy:
-	ansible-playbook -i inventories/stg/hosts.ini playbook-stg.yml
+	ansible-playbook -i inventories/stg/hosts.ini playbook-stg.yml --diff
 
 stg-webservers:
-	ansible-playbook -i inventories/stg/hosts.ini playbook-stg.yml --limit webservers
+	ansible-playbook -i inventories/stg/hosts.ini playbook-stg.yml --diff --limit webservers
 
 stg-backends:
-	ansible-playbook -i inventories/stg/hosts.ini playbook-stg.yml --limit backends
+	ansible-playbook -i inventories/stg/hosts.ini playbook-stg.yml --diff --limit backends
 
 prod-deploy:
-	ansible-playbook -i inventories/prod/hosts.ini playbook-prod.yml
+	ansible-playbook -i inventories/prod/hosts.ini playbook-prod.yml --diff
 
 prod-webservers:
-	ansible-playbook -i inventories/prod/hosts.ini playbook-prod.yml --limit webservers
+	ansible-playbook -i inventories/prod/hosts.ini playbook-prod.yml --diff --limit webservers
 
 prod-backends:
-	ansible-playbook -i inventories/prod/hosts.ini playbook-prod.yml --limit backends
+	ansible-playbook -i inventories/prod/hosts.ini playbook-prod.yml --diff --limit backends
 
 stg-check:
 	ansible-playbook -i inventories/stg/hosts.ini playbook-stg.yml --check

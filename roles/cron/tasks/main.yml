@@ -13,86 +13,23 @@
     state: started
     enabled: yes
 
-- name: Setup CoinSyncCron - runs every 15 minutes
+- name: Manage cron jobs
   ansible.builtin.cron:
-    name: "CoinSync - Synchronize cryptocurrency data"
-    minute: "*/15"
-    job: "cd /var/www/html/backend && php cron/CoinSyncCron.php >> /var/www/html/backend/logs/coin_sync_cron.log 2>&1"
-    user: azureuser
-    state: present
-
-- name: Setup IndexesSyncCron - runs every 15 minutes on weekdays
-  ansible.builtin.cron:
-    name: "IndexesSync - Sync Gold, VIX, S&P 500, RSI, Fear and Greed"
-    minute: "*/15"
-    weekday: "1-5"
-    job: "cd /var/www/html/backend && php cron/IndexesSyncCron.php >> /var/www/html/backend/logs/indexes_sync_cron.log 2>&1"
-    user: azureuser
-    state: present
-
-- name: Setup IndexMetricsSyncCron - runs every 15 minutes
-  ansible.builtin.cron:
-    name: "IndexMetricsSync - Refresh RSI averages, Fear & Greed, Bitcoin Dominance"
-    minute: "*/15"
-    job: "cd /var/www/html/backend && php cron/IndexMetricsSyncCron.php >> /var/www/html/backend/logs/index_metrics_sync_cron.log 2>&1"
-    user: azureuser
-    state: present
-
-- name: Setup HistoricalQuotesCron - runs daily at 00:40
-  ansible.builtin.cron:
-    name: "HistoricalQuotes - Collect historical quotes"
-    minute: "40"
-    hour: "0"
-    job: "cd /var/www/html/backend && php cron/HistoricalQuotesCron.php >> /var/www/html/backend/logs/historical_quotes_cron.log 2>&1"
-    user: azureuser
-    state: present
-
-- name: Setup NewsSyncCron - runs every 5 minutes
-  ansible.builtin.cron:
-    name: "NewsSync - Keep /api/news endpoint synchronized"
-    minute: "*/5"
-    job: "cd /var/www/html/backend && php cron/NewsSyncCron.php >> /var/www/html/backend/logs/news_sync_cron.log 2>&1"
-    user: azureuser
-    state: present
-
-- name: Setup NewsInsightsCron - runs hourly
-  ansible.builtin.cron:
-    name: "NewsInsights - Run sentiment analysis via OpenAI"
-    minute: "0"
-    job: "cd /var/www/html/backend && php cron/NewsInsightsCron.php >> /var/www/html/backend/logs/news_insights_cron.log 2>&1"
-    user: azureuser
-    state: present
-
-- name: Setup TwitterTweetCollectionCron - runs daily at 00:15
-  ansible.builtin.cron:
-    name: "TwitterTweetCollection - Collect previous-day tweets via X search"
-    minute: "15"
-    hour: "0"
-    job: "cd /var/www/html/backend && php cron/TwitterTweetCollectionCron.php >> /var/www/html/backend/logs/twitter_collect_cron.log 2>&1"
-    user: azureuser
-    state: present
-
-- name: Setup TwitterSentimentCron - runs daily at 01:15
-  ansible.builtin.cron:
-    name: "TwitterSentiment - Run OpenAI sentiment analysis on tweets"
-    minute: "15"
-    hour: "1"
-    job: "cd /var/www/html/backend && php cron/TwitterSentimentCron.php >> /var/www/html/backend/logs/twitter_sentiment_cron.log 2>&1"
-    user: azureuser
-    state: present
-
-- name: Setup GainersLosersSyncCron - runs every 10 minutes
-  ansible.builtin.cron:
-    name: "GainersLosersSync - Keep /api/gainers-losers endpoint fresh"
-    minute: "*/10"
-    job: "cd /var/www/html/backend && php cron/GainersLosersSyncCron.php >> /var/www/html/backend/logs/gainers_losers_sync_cron.log 2>&1"
-    user: azureuser
-    state: present
+    name: "{{ item.name }}"
+    minute: "{{ omit if (cron_jobs_state[item.key] | default(cron_default_state)) == 'absent' else (item.minute | default(omit)) }}"
+    hour: "{{ omit if (cron_jobs_state[item.key] | default(cron_default_state)) == 'absent' else (item.hour | default(omit)) }}"
+    weekday: "{{ omit if (cron_jobs_state[item.key] | default(cron_default_state)) == 'absent' else (item.weekday | default(omit)) }}"
+    job: "{{ omit if (cron_jobs_state[item.key] | default(cron_default_state)) == 'absent' else item.job }}"
+    user: "{{ cron_user }}"
+    state: "{{ cron_jobs_state[item.key] | default(cron_default_state) }}"
+  loop: "{{ cron_jobs }}"
+  loop_control:
+    label: "{{ item.name }} ({{ cron_jobs_state[item.key] | default(cron_default_state) }})"
 
 - name: Ensure log directory exists
   ansible.builtin.file:
-    path: /var/www/html/backend/logs
+    path: "{{ cron_log_directory }}"
     state: directory
-    owner: azureuser
-    group: www-data
-    mode: '02775'
+    owner: "{{ cron_log_directory_owner }}"
+    group: "{{ cron_log_directory_group }}"
+    mode: "{{ cron_log_directory_mode }}"

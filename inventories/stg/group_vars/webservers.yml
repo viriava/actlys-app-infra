@@ -1,6 +1,6 @@
 ---
 # Webservers specific configuration - STAGING
-nginx_server_name: "app.actlys.com"
+nginx_server_name: "app-stg.actlys.com"
 nginx_backend_type: "php"
 
 # Web root directory
@@ -10,23 +10,23 @@ web_root: "/var/www/html"
 php_version: "8.4"
 php_fpm_pool:
   listen: "/run/php/php8.4-fpm.sock"
-  max_children: 50
-  start_servers: 5
-  min_spare_servers: 5
-  max_spare_servers: 10
+  max_children: 100
+  start_servers: 10
+  min_spare_servers: 10
+  max_spare_servers: 20
 
 # OPcache Configuration
 opcache:
   enable: 1
-  memory_consumption: 128
-  interned_strings_buffer: 8
-  max_accelerated_files: 10000
+  memory_consumption: 256
+  interned_strings_buffer: 16
+  max_accelerated_files: 20000
   revalidate_freq: 2
 
 # Redis Configuration
 redis:
   bind: "127.0.0.1"
-  maxmemory: "256mb"
+  maxmemory: "512mb"
   maxmemory_policy: "allkeys-lru"
 
 # Group-specific packages
@@ -34,3 +34,16 @@ base_packages:
   - imagemagick
   - ghostscript
   - ffmpeg
+
+# Cron Jobs State Configuration
+# Control each cron job individually - set to 'present' to enable or 'absent' to disable
+cron_jobs_state:
+  coin_sync: absent              # Runs every 15 minutes
+  indexes_sync: absent           # Runs every 15 minutes on weekdays
+  index_metrics_sync: absent     # Runs every 15 minutes
+  historical_quotes: absent      # Runs daily at 00:40
+  news_sync: absent              # Runs every 5 minutes
+  news_insights: absent          # Runs hourly
+  twitter_tweet_collection: absent  # Runs daily at 00:15
+  twitter_sentiment: absent      # Runs daily at 01:15
+  gainers_losers_sync: absent    # Runs every 10 minutes

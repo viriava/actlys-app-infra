@@ -22,8 +22,8 @@
       tags: [mysql]
     - role: redis
       tags: [redis]
-    # - role: cron
-      # tags: [cron]
+    - role: cron
+      tags: [cron]
 
 # Backend Servers Setup (Python) - Production
 - name: Setup Backend Servers with Python - Production

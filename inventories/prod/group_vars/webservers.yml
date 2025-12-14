@@ -34,3 +34,16 @@ base_packages:
   - imagemagick
   - ghostscript
   - ffmpeg
+
+# Cron Jobs State Configuration
+# Control each cron job individually - set to 'present' to enable or 'absent' to disable
+cron_jobs_state:
+  coin_sync: present              # Runs every 15 minutes
+  indexes_sync: present           # Runs every 15 minutes on weekdays
+  index_metrics_sync: present     # Runs every 15 minutes
+  historical_quotes: present      # Runs daily at 00:40
+  news_sync: present              # Runs every 5 minutes
+  news_insights: present          # Runs hourly
+  twitter_tweet_collection: present  # Runs daily at 00:15
+  twitter_sentiment: present      # Runs daily at 01:15
+  gainers_losers_sync: present    # Runs every 10 minutes

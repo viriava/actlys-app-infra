@@ -1,0 +1,66 @@
+---
+# Default cron job configurations
+# These can be overridden in group_vars or host_vars
+
+# Default state for all cron jobs (if not specified in cron_jobs_state)
+cron_default_state: present
+
+# Cron job definitions
+cron_jobs:
+  - name: "CoinSync - Synchronize cryptocurrency data"
+    key: coin_sync
+    minute: "*/15"
+    job: "cd /var/www/html/backend && php cron/CoinSyncCron.php >> /var/www/html/backend/logs/coin_sync_cron.log 2>&1"
+
+  - name: "IndexesSync - Sync Gold, VIX, S&P 500, RSI, Fear and Greed"
+    key: indexes_sync
+    minute: "*/15"
+    weekday: "1-5"
+    job: "cd /var/www/html/backend && php cron/IndexesSyncCron.php >> /var/www/html/backend/logs/indexes_sync_cron.log 2>&1"
+
+  - name: "IndexMetricsSync - Refresh RSI averages, Fear & Greed, Bitcoin Dominance"
+    key: index_metrics_sync
+    minute: "*/15"
+    job: "cd /var/www/html/backend && php cron/IndexMetricsSyncCron.php >> /var/www/html/backend/logs/index_metrics_sync_cron.log 2>&1"
+
+  - name: "HistoricalQuotes - Collect historical quotes"
+    key: historical_quotes
+    minute: "40"
+    hour: "0"
+    job: "cd /var/www/html/backend && php cron/HistoricalQuotesCron.php >> /var/www/html/backend/logs/historical_quotes_cron.log 2>&1"
+
+  - name: "NewsSync - Keep /api/news endpoint synchronized"
+    key: news_sync
+    minute: "*/5"
+    job: "cd /var/www/html/backend && php cron/NewsSyncCron.php >> /var/www/html/backend/logs/news_sync_cron.log 2>&1"
+
+  - name: "NewsInsights - Run sentiment analysis via OpenAI"
+    key: news_insights
+    minute: "0"
+    job: "cd /var/www/html/backend && php cron/NewsInsightsCron.php >> /var/www/html/backend/logs/news_insights_cron.log 2>&1"
+
+  - name: "TwitterTweetCollection - Collect previous-day tweets via X search"
+    key: twitter_tweet_collection
+    minute: "15"
+    hour: "0"
+    job: "cd /var/www/html/backend && php cron/TwitterTweetCollectionCron.php >> /var/www/html/backend/logs/twitter_collect_cron.log 2>&1"
+
+  - name: "TwitterSentiment - Run OpenAI sentiment analysis on tweets"
+    key: twitter_sentiment
+    minute: "15"
+    hour: "1"
+    job: "cd /var/www/html/backend && php cron/TwitterSentimentCron.php >> /var/www/html/backend/logs/twitter_sentiment_cron.log 2>&1"
+
+  - name: "GainersLosersSync - Keep /api/gainers-losers endpoint fresh"
+    key: gainers_losers_sync
+    minute: "*/10"
+    job: "cd /var/www/html/backend && php cron/GainersLosersSyncCron.php >> /var/www/html/backend/logs/gainers_losers_sync_cron.log 2>&1"
+
+# Cron job user
+cron_user: azureuser
+
+# Log directory configuration
+cron_log_directory: /var/www/html/backend/logs
+cron_log_directory_owner: azureuser
+cron_log_directory_group: www-data
+cron_log_directory_mode: '02775'
