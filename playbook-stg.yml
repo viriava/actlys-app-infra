@@ -22,6 +22,8 @@
       tags: [mysql]
     - role: redis
       tags: [redis]
+    - role: cron
+      tags: [cron]
 
 # Backend Servers Setup (Python) - Staging
 - name: Setup Backend Servers with Python - Staging
