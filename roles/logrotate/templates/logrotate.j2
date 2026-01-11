@@ -1,0 +1,59 @@
+# Managed by Ansible - Do not edit manually
+# Logrotate configuration for {{ item.name }}
+
+{{ item.path }} {
+{% set opts = logrotate_default_options | combine(item.options | default({})) %}
+{% if opts.daily | default(false) %}
+    daily
+{% elif opts.weekly | default(false) %}
+    weekly
+{% elif opts.monthly | default(false) %}
+    monthly
+{% endif %}
+{% if opts.rotate is defined %}
+    rotate {{ opts.rotate }}
+{% endif %}
+{% if opts.size is defined %}
+    size {{ opts.size }}
+{% endif %}
+{% if opts.missingok | default(false) %}
+    missingok
+{% endif %}
+{% if opts.notifempty | default(false) %}
+    notifempty
+{% endif %}
+{% if opts.compress | default(false) %}
+    compress
+{% endif %}
+{% if opts.delaycompress | default(false) %}
+    delaycompress
+{% endif %}
+{% if opts.copytruncate | default(false) %}
+    copytruncate
+{% endif %}
+{% if opts.create | default(false) %}
+    create {{ opts.create_mode | default('0640') }} {{ opts.create_owner | default('root') }} {{ opts.create_group | default('adm') }}
+{% endif %}
+{% if opts.dateext | default(false) %}
+    dateext
+{% endif %}
+{% if opts.dateformat is defined %}
+    dateformat {{ opts.dateformat }}
+{% endif %}
+{% if opts.maxage is defined %}
+    maxage {{ opts.maxage }}
+{% endif %}
+{% if opts.sharedscripts | default(false) %}
+    sharedscripts
+{% endif %}
+{% if opts.postrotate is defined %}
+    postrotate
+        {{ opts.postrotate }}
+    endscript
+{% endif %}
+{% if opts.prerotate is defined %}
+    prerotate
+        {{ opts.prerotate }}
+    endscript
+{% endif %}
+}

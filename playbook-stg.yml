@@ -43,3 +43,7 @@
       tags: [vnc]
     - role: nginx
       tags: [nginx]
+    - role: logrotate
+      tags: [logrotate]
+    - role: cron
+      tags: [cron]

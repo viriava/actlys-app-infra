@@ -1,0 +1,32 @@
+---
+# Logrotate configuration tasks
+
+- name: Install logrotate package
+  ansible.builtin.apt:
+    name: logrotate
+    state: present
+    update_cache: yes
+
+- name: Configure logrotate for each defined config
+  ansible.builtin.template:
+    src: logrotate.j2
+    dest: "/etc/logrotate.d/{{ item.name }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: "{{ logrotate_configs }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: logrotate_configs | length > 0
+
+- name: Test logrotate configuration
+  ansible.builtin.command: logrotate -d /etc/logrotate.conf
+  register: logrotate_test
+  changed_when: false
+  failed_when: false
+  check_mode: no
+
+- name: Display logrotate test results
+  ansible.builtin.debug:
+    msg: "Logrotate configuration test completed. Check output for any errors."
+  when: logrotate_test.rc != 0

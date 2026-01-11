@@ -1,0 +1,23 @@
+---
+# Logrotate default configuration
+
+# List of logrotate configurations
+# Each item should have:
+#   - name: Name of the logrotate config file (will be placed in /etc/logrotate.d/)
+#   - path: Path pattern for log files (e.g., /var/log/myapp/*.log)
+#   - options: Dictionary of logrotate options
+logrotate_configs: []
+
+# Default logrotate options (can be overridden per config)
+logrotate_default_options:
+  rotate: 7
+  daily: true
+  missingok: true
+  notifempty: true
+  compress: true
+  delaycompress: true
+  copytruncate: false
+  create: true
+  create_mode: "0640"
+  create_owner: "root"
+  create_group: "adm"

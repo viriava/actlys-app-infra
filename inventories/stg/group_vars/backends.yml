@@ -21,3 +21,43 @@ base_packages:
   - python3-venv
   - python3-dev
   - build-essential
+
+# Cron Jobs Configuration for Backends
+cron_jobs:
+  - name: "Kill zombie Chrome processes"
+    key: kill_chrome_zombies
+    minute: "*/10"
+    job: "ps -eo pid,ppid,stat,comm | grep 'chrome' | grep 'Z' | awk '{print $2}' | sort -u | xargs -r kill -9 || true"
+
+# Cron Jobs State Configuration
+cron_jobs_state:
+  kill_chrome_zombies: present
+
+# Cron job user
+cron_user: azureuser
+
+# Cron log directory for backends
+cron_log_directory: /opt/actlys-python-news-content/logs
+cron_log_directory_owner: azureuser
+cron_log_directory_group: azureuser
+cron_log_directory_mode: '0755'
+
+# Logrotate configuration for backends
+logrotate_configs:
+  - name: actlys-python-news-content
+    path: /opt/actlys-python-news-content/logs/*.log
+    options:
+      daily: true
+      rotate: 14
+      missingok: true
+      notifempty: true
+      compress: true
+      delaycompress: true
+      copytruncate: true
+      create: true
+      create_mode: "0644"
+      create_owner: "azureuser"
+      create_group: "azureuser"
+      dateext: true
+      dateformat: "-%Y%m%d"
+      maxage: 30
